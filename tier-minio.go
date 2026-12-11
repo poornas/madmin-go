@@ -75,3 +75,15 @@ func NewTierMinIO(name, endpoint, accessKey, secretKey, bucket string, options .
 		MinIO:   m,
 	}, nil
 }
+
+// NewClusterTier creates the config for the single tier a deployment drains to
+// as it fills up. Only a MinIO remote can serve as one, and its name is fixed,
+// so neither is the caller's to choose.
+func NewClusterTier(endpoint, accessKey, secretKey, bucket string, options ...MinIOOptions) (*TierConfig, error) {
+	cfg, err := NewTierMinIO(ClusterTierName, endpoint, accessKey, secretKey, bucket, options...)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Cluster = true
+	return cfg, nil
+}

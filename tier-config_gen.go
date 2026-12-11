@@ -118,6 +118,12 @@ func (z *TierConfig) DecodeMsg(dc *msgp.Reader) (err error) {
 					return
 				}
 			}
+		case "Cluster":
+			z.Cluster, err = dc.ReadBool()
+			if err != nil {
+				err = msgp.WrapError(err, "Cluster")
+				return
+			}
 		default:
 			err = dc.Skip()
 			if err != nil {
@@ -131,9 +137,9 @@ func (z *TierConfig) DecodeMsg(dc *msgp.Reader) (err error) {
 
 // EncodeMsg implements msgp.Encodable
 func (z *TierConfig) EncodeMsg(en *msgp.Writer) (err error) {
-	// map header, size 7
+	// map header, size 8
 	// write "Version"
-	err = en.Append(0x87, 0xa7, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e)
+	err = en.Append(0x88, 0xa7, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e)
 	if err != nil {
 		return
 	}
@@ -230,15 +236,25 @@ func (z *TierConfig) EncodeMsg(en *msgp.Writer) (err error) {
 			return
 		}
 	}
+	// write "Cluster"
+	err = en.Append(0xa7, 0x43, 0x6c, 0x75, 0x73, 0x74, 0x65, 0x72)
+	if err != nil {
+		return
+	}
+	err = en.WriteBool(z.Cluster)
+	if err != nil {
+		err = msgp.WrapError(err, "Cluster")
+		return
+	}
 	return
 }
 
 // MarshalMsg implements msgp.Marshaler
 func (z *TierConfig) MarshalMsg(b []byte) (o []byte, err error) {
 	o = msgp.Require(b, z.Msgsize())
-	// map header, size 7
+	// map header, size 8
 	// string "Version"
-	o = append(o, 0x87, 0xa7, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e)
+	o = append(o, 0x88, 0xa7, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e)
 	o = msgp.AppendString(o, z.Version)
 	// string "Type"
 	o = append(o, 0xa4, 0x54, 0x79, 0x70, 0x65)
@@ -290,6 +306,9 @@ func (z *TierConfig) MarshalMsg(b []byte) (o []byte, err error) {
 			return
 		}
 	}
+	// string "Cluster"
+	o = append(o, 0xa7, 0x43, 0x6c, 0x75, 0x73, 0x74, 0x65, 0x72)
+	o = msgp.AppendBool(o, z.Cluster)
 	return
 }
 
@@ -401,6 +420,12 @@ func (z *TierConfig) UnmarshalMsg(bts []byte) (o []byte, err error) {
 					return
 				}
 			}
+		case "Cluster":
+			z.Cluster, bts, err = msgp.ReadBoolBytes(bts)
+			if err != nil {
+				err = msgp.WrapError(err, "Cluster")
+				return
+			}
 		default:
 			bts, err = msgp.Skip(bts)
 			if err != nil {
@@ -439,6 +464,7 @@ func (z *TierConfig) Msgsize() (s int) {
 	} else {
 		s += z.MinIO.Msgsize()
 	}
+	s += 8 + msgp.BoolSize
 	return
 }
 

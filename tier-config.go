@@ -112,7 +112,15 @@ type TierConfig struct {
 	Azure   *TierAzure `json:",omitempty"`
 	GCS     *TierGCS   `json:",omitempty"`
 	MinIO   *TierMinIO `json:",omitempty"`
+
+	// Cluster marks the single tier a deployment drains to as it fills up,
+	// as opposed to a tier a lifecycle rule names explicitly.
+	Cluster bool `json:",omitempty"`
 }
+
+// ClusterTierName is the name the cluster tier is stored under. A deployment
+// has at most one, so callers never choose it.
+const ClusterTierName = "INTELLIGENT_TIERING"
 
 var (
 	// ErrTierNameEmpty "remote tier name empty"
@@ -123,6 +131,8 @@ var (
 	ErrTierInvalidConfigVersion = errors.New("invalid tier config version")
 	// ErrTierTypeUnsupported "unsupported tier type"
 	ErrTierTypeUnsupported = errors.New("unsupported tier type")
+	// ErrClusterTierNotMinIO "cluster tier must be a MinIO remote"
+	ErrClusterTierNotMinIO = errors.New("cluster tier must be a MinIO remote")
 )
 
 // Clone returns a copy of TierConfig with secret key/credentials redacted.
@@ -151,6 +161,7 @@ func (cfg *TierConfig) Clone() TierConfig {
 		Version: cfg.Version,
 		Type:    cfg.Type,
 		Name:    cfg.Name,
+		Cluster: cfg.Cluster,
 		S3:      &s3,
 		Azure:   &az,
 		GCS:     &gcs,
@@ -210,6 +221,15 @@ func (cfg *TierConfig) UnmarshalJSON(b []byte) error {
 		if m.MinIO == nil {
 			return ErrTierInvalidConfig
 		}
+	}
+
+	if m.Cluster && m.Type != MinIO {
+		return ErrClusterTierNotMinIO
+	}
+	// A deployment holds one cluster tier under a reserved name, so a caller
+	// that marks one has no name to supply.
+	if m.Cluster {
+		m.Name = ClusterTierName
 	}
 
 	if m.Name == "" {
